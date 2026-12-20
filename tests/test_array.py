@@ -61,3 +61,16 @@ class ArrayTests(unittest.TestCase):
                     array[index] = "invalid"
         with self.assertRaises(IndexError):
             PersistentArray().pop()
+
+    def test_negative_indices_read_and_update(self):
+        array = make_array("a", "b", "c")
+        self.assertEqual(array[-1], "c")
+        self.assertEqual(array[-3], "a")
+
+        array[-2] = "updated"
+        self.assertEqual(list(array), ["a", "updated", "c"])
+        array.undo()
+        self.assertEqual(list(array), ["a", "b", "c"])
+
+        with self.assertRaises(IndexError):
+            array[-4]

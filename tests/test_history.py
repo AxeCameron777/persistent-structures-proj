@@ -122,3 +122,21 @@ class VersionHistoryTests(unittest.TestCase):
                 self.assertEqual(v.current_version_id(), 1)
                 v = change(v, "d")
                 self.assertEqual(v.current_version_id(), 4)
+
+    def test_delete_unrelated_branch_preserves_redo(self):
+        base = PersistentArray().append("base")
+        kept = base.append("kept")
+        kept_id = kept.current_version_id()
+        removed = base.append("removed")
+        removed_id = removed.current_version_id()
+        kept.undo()
+        removed.undo()
+
+        base.delete_branch(removed_id)
+
+        self.assertEqual(base.child_version_ids(), [kept_id])
+        self.assertFalse(removed.can_redo())
+        self.assertTrue(kept.can_redo())
+        kept.redo()
+        self.assertEqual(kept.current_version_id(), kept_id)
+        self.assertEqual(list(kept), ["base", "kept"])
