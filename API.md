@@ -51,22 +51,28 @@
 
 ## PersistentLinkedList
 
-Наследует `PersistentStructure`. Ниже описан API списка и его курсора. Оценки добавляются после реализации операций.
+Наследует `PersistentStructure`. Каждая версия хранит ID первого и последнего узла и персистентное AVL-дерево записей по ID. В записи узла хранятся значение и ID соседей.
 
-| Вызов | Что делает |
-| --- | --- |
-| `PersistentLinkedList()` | Создаёт пустой список. |
-| `len(linked) -> int` | Возвращает число элементов. |
-| `iter(linked) -> Iterator[object]` | Обходит элементы от начала к концу. |
-| `reversed(linked) -> Iterator[object]` | Обходит элементы от конца к началу. |
-| `first() -> Cursor \| None`, `last() -> Cursor \| None` | Возвращают курсор на первый или последний элемент. У пустого списка возвращают `None`. |
-| `append(value: object) -> PersistentLinkedList`, `prepend(value: object) -> PersistentLinkedList` | Возвращают новую версию с элементом в конце или начале. |
-| `insert_before(cursor: Cursor, value: object) -> PersistentLinkedList`, `insert_after(cursor: Cursor, value: object) -> PersistentLinkedList` | Возвращают новую версию со вставкой перед курсором или после него. |
-| `remove(cursor: Cursor) -> PersistentLinkedList` | Возвращает новую версию без элемента на позиции курсора. |
-| `cursor.value: object` | Возвращает значение в позиции курсора. |
-| `cursor.next() -> Cursor \| None`, `cursor.previous() -> Cursor \| None` | Возвращают соседний курсор или `None` на границе. |
+`N` — число элементов текущей версии. Дополнительная память указана для одной операции с учётом результата. Оценки времени для изменений учитывают амортизированную запись новой версии в историю.
 
-Курсор привязан к версии. Для вставки и удаления используйте курсор текущей версии списка.
+| Вызов | Что делает | Время | Дополнительная память |
+| --- | --- | --- | --- |
+| `PersistentLinkedList()` | Создаёт пустой список. | `O(1)` | `O(1)` |
+| `len(linked) -> int` | Возвращает число элементов. | `O(1)` | `O(1)` |
+| `iter(linked) -> Iterator[object]` | Обходит элементы от начала к концу. | `O(1)` создание, `O(N log(N + 2))` полный обход | `O(1)` для итератора |
+| `reversed(linked) -> Iterator[object]` | Обходит элементы от конца к началу. | `O(1)` создание, `O(N log(N + 2))` полный обход | `O(1)` для итератора |
+| `first() -> Cursor \| None`, `last() -> Cursor \| None` | Возвращают курсор на край списка или `None` для пустого списка. | `O(1)` | `O(1)` |
+| `append(value: object) -> PersistentLinkedList`, `prepend(value: object) -> PersistentLinkedList` | Возвращают новую версию с элементом в конце или начале. | `O(log(N + 2))` амортизированно | `O(log(N + 2))` |
+| `insert_before(cursor: Cursor, value: object) -> PersistentLinkedList`, `insert_after(cursor: Cursor, value: object) -> PersistentLinkedList` | Возвращают новую версию со вставкой перед курсором или после него. | `O(log(N + 2))` амортизированно | `O(log(N + 2))` |
+| `remove(cursor: Cursor) -> PersistentLinkedList` | Возвращает новую версию без элемента на позиции курсора. | `O(log(N + 2))` амортизированно | `O(log(N + 2))` |
+| `cursor.value: object` | Возвращает значение в позиции курсора. | `O(log(N + 2))` | `O(1)` |
+| `cursor.next() -> Cursor \| None`, `cursor.previous() -> Cursor \| None` | Возвращают соседний курсор или `None` на границе. | `O(log(N + 2))` | `O(1)` |
+
+Курсоры и итераторы читают версию, выбранную при их создании. Вставка и удаление с курсором от другой версии или другого списка вызывают `ValueError`.
+
+На каждом шаге обхода итератор ищет узел по ID в AVL-дереве. Оценка памяти относится к самому итератору. Если собрать результат через `list(linked)`, дополнительный список займёт `O(N)` памяти.
+
+Вставка и удаление меняют постоянное число записей AVL. Незатронутые поддеревья переиспользуются между версиями.
 
 ## PersistentMap
 
