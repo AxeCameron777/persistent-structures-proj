@@ -69,3 +69,35 @@ class LinkedListTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 operation()
+
+    def test_cursors_and_iterators_keep_their_version_after_checkout(self):
+        base = make_list("a", "b")
+        base_id = base.current_version_id()
+        left = base.prepend("left")
+        right = base.append("right")
+        left_id = left.current_version_id()
+        cursor = left.first()
+        forward = iter(left)
+        backward = reversed(left)
+
+        left.checkout(right.current_version_id())
+        self.assertEqual(list(left), ["a", "b", "right"])
+        self.assertEqual(list(forward), ["left", "a", "b"])
+        self.assertEqual(list(backward), ["b", "a", "left"])
+        self.assertEqual(cursor.value, "left")
+        self.assertEqual(cursor.next().value, "a")
+        with self.assertRaises(ValueError):
+            left.remove(cursor)
+
+        left.undo()
+        self.assertEqual(left.current_version_id(), base_id)
+        left.redo()
+        self.assertEqual(list(left), ["a", "b", "right"])
+        left.checkout(left_id)
+        self.assertEqual(list(left.remove(cursor)), ["a", "b"])
+
+    def test_cursor_from_unrelated_list_is_rejected(self):
+        linked = make_list("same")
+        other = make_list("same")
+        with self.assertRaises(ValueError):
+            linked.remove(other.first())
