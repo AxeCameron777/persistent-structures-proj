@@ -33,4 +33,5 @@ class PersistentMap(PersistentStructure):
         self._record_version(new_tree)
 
     def remove(self, key):
-        pass
+        new_tree = self._state.remove(key)
+        return self._fork_version(new_tree)
