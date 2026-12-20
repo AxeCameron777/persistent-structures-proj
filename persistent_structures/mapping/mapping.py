@@ -29,7 +29,8 @@ class PersistentMap(PersistentStructure):
         return self._state.items()
 
     def __setitem__(self, key, value):
-        pass
+        new_tree = self._state.set(key, value)
+        self._record_version(new_tree)
 
     def remove(self, key):
         pass
