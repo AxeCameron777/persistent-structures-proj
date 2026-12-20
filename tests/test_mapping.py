@@ -64,3 +64,25 @@ class MappingTests(unittest.TestCase):
         self.assertEqual(outer["inner"]["x"], 1)
         outer.redo()
         self.assertEqual(outer["inner"]["x"], 2)
+
+    def test_iterators_keep_their_version_after_assignment_and_checkout(self):
+        mapping = make_map(("b", 2), ("a", 1))
+        original_id = mapping.current_version_id()
+        keys = iter(mapping)
+        items = mapping.items()
+
+        mapping["b"] = 20
+        mapping["c"] = 3
+        updated_id = mapping.current_version_id()
+        updated_items = mapping.items()
+
+        mapping.checkout(original_id)
+        self.assertEqual(list(mapping.items()), [("a", 1), ("b", 2)])
+
+        mapping.checkout(updated_id)
+        self.assertEqual(list(keys), ["a", "b"])
+        self.assertEqual(list(items), [("a", 1), ("b", 2)])
+
+        mapping.undo()
+        self.assertEqual(list(mapping.items()), [("a", 1), ("b", 20)])
+        self.assertEqual(list(updated_items), [("a", 1), ("b", 20), ("c", 3)])
